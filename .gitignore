@@ -1,0 +1,11 @@
+# CMake build output
+/build/
+/cmake-build-*/
+CMakeUserPresets.json
+
+# Node and Selenium dependencies
+/node_modules/
+
+# Local test artifacts and logs
+*.log
+.DS_Store

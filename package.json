@@ -1,0 +1,15 @@
+{
+  "name": "transportation-problem-solver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Selenium browser integration tests for the C++ North-West Corner transportation solver",
+  "scripts": {
+    "test:api": "node --test tests/api.integration.test.js",
+    "test:browser": "node --test tests/browser/solver.test.js",
+    "test": "npm run test:api && npm run test:browser"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "selenium-webdriver": "^4.55.0"
+  }
+}
