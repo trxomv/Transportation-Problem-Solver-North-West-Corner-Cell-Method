@@ -32,6 +32,8 @@ WORKDIR /app
 COPY --from=build /build/transportation-server /usr/local/bin/transportation-server
 COPY --chown=app:app frontend/ /app/frontend/
 
+ENV PORT=10000
+
 USER app
 EXPOSE 10000
 ENTRYPOINT ["/usr/local/bin/transportation-server"]

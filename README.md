@@ -124,7 +124,7 @@ cmake --build build --parallel
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) in a browser. The server defaults to `127.0.0.1:8080`. Use `--help` to view the optional `--host`, `--port`, and `--web-root` arguments. Keep the default loopback host for local use.
 
-When `PORT` is set, the server binds to `0.0.0.0` and uses that port. This supports Render's runtime port assignment; with no `PORT`, local defaults remain `127.0.0.1:8080`. Explicit `--host` and `--port` arguments override those defaults.
+When `PORT` is set, the server binds to `0.0.0.0` and uses that port. Render supplies `PORT` at runtime. The Docker image sets `PORT=10000` as its container-only fallback when no value is supplied; running the executable directly without `PORT` still uses the local `127.0.0.1:8080` defaults. Explicit `--host` and `--port` arguments override those defaults.
 
 Check the API directly:
 
@@ -163,7 +163,7 @@ To deploy from Render:
 3. Review the detected `render.yaml` service (`transportation-problem-solver`, Docker runtime, Free plan, health check `/api/health`) and apply it. No custom build or start command is needed; Render uses the Dockerfile's multi-stage build and `CMD`.
 4. When the deployment reports **Live**, open the generated `https://<service-name>.onrender.com` URL. Confirm `GET /api/health` returns HTTP 200 with `{"status":"ok","service":"transportation-solver"}`.
 
-Render supplies `PORT`; the C++ process binds to `0.0.0.0:$PORT`. HTTPS is handled by Render's public service endpoint. The Free plan may spin down when idle, so the first request after inactivity can take longer. A Docker build or service is not considered deployed until Render provides a public URL and its health check succeeds.
+Render supplies `PORT`; the C++ process binds to `0.0.0.0:$PORT`. The Docker image's `PORT=10000` default is only a fallback for container runs where the platform does not inject a port; direct local execution without `PORT` retains the `127.0.0.1:8080` default. HTTPS is handled by Render's public service endpoint. The Free plan may spin down when idle, so the first request after inactivity can take longer. A Docker build or service is not considered deployed until Render provides a public URL and its health check succeeds.
 
 To build and exercise the container locally with Docker:
 
