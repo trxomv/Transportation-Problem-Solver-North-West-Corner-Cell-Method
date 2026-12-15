@@ -48,6 +48,9 @@ screenshots/               Captured desktop and mobile solution states
 docs/
   design-brief.md           Design and architecture decisions
   original-source.c++       Exact copy of the supplied starting program
+Dockerfile                  Multi-stage build and minimal runtime image
+.dockerignore               Excludes development-only files from image builds
+render.yaml                 Render Docker Web Service Blueprint
 ```
 
 ## Architecture and API
@@ -121,6 +124,8 @@ cmake --build build --parallel
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) in a browser. The server defaults to `127.0.0.1:8080`. Use `--help` to view the optional `--host`, `--port`, and `--web-root` arguments. Keep the default loopback host for local use.
 
+When `PORT` is set, the server binds to `0.0.0.0` and uses that port. This supports Render's runtime port assignment; with no `PORT`, local defaults remain `127.0.0.1:8080`. Explicit `--host` and `--port` arguments override those defaults.
+
 Check the API directly:
 
 ```bash
@@ -147,6 +152,28 @@ npm test
 
 The test suite covers tie exhaustion, zero supply and demand cells, an all-zero problem, rectangular matrices, both dummy adjustments, exact allocations and costs, calculation trace content, malformed requests, invalid dimensions, and input boundaries.
 
+## Docker and Render deployment
+
+The root [`Dockerfile`](Dockerfile) builds the existing C++17 server in a builder stage, then copies the executable and frontend assets into a Debian slim runtime image. The runtime runs as a non-root user. CMake fetches the pinned `cpp-httplib` and `nlohmann/json` dependencies during the image build; no development-machine files are needed. The [`render.yaml`](render.yaml) Blueprint configures a Docker Web Service on the existing `main` branch and uses `/api/health` for readiness checks.
+
+To deploy from Render:
+
+1. Push the project to the existing GitHub repository and sign in to [Render](https://dashboard.render.com/).
+2. Choose **New + → Blueprint**, connect `trxomv/Transportation-Problem-Solver-North-West-Corner-Cell-Method`, and select branch `main`.
+3. Review the detected `render.yaml` service (`transportation-problem-solver`, Docker runtime, Free plan, health check `/api/health`) and apply it. No custom build or start command is needed; Render uses the Dockerfile's multi-stage build and `CMD`.
+4. When the deployment reports **Live**, open the generated `https://<service-name>.onrender.com` URL. Confirm `GET /api/health` returns HTTP 200 with `{"status":"ok","service":"transportation-solver"}`.
+
+Render supplies `PORT`; the C++ process binds to `0.0.0.0:$PORT`. HTTPS is handled by Render's public service endpoint. The Free plan may spin down when idle, so the first request after inactivity can take longer. A Docker build or service is not considered deployed until Render provides a public URL and its health check succeeds.
+
+To build and exercise the container locally with Docker:
+
+```bash
+docker build -t transportation-problem-solver .
+docker run --rm -p 10000:10000 -e PORT=10000 transportation-problem-solver
+```
+
+In another terminal, open [http://127.0.0.1:10000](http://127.0.0.1:10000), query `curl http://127.0.0.1:10000/api/health`, and use the example `POST /api/calculate` request shown above.
+
 ## Screenshots
 
 The screenshots show the generated solution for the sample unbalanced problem above.
@@ -164,4 +191,4 @@ The screenshots show the generated solution for the sample unbalanced problem ab
 - Each original dimension must be between 1 and 20.
 - Each quantity and unit cost must be an integer from 0 to 1,000,000.
 - North-West Corner produces a feasible allocation, not an optimal one.
-- The server is intended for local academic use. It has no authentication or TLS layer and should not be exposed directly to a public network.
+- The application has no authentication and the C++ server does not terminate TLS itself. Render supplies HTTPS at its edge, but the app is public; do not use it for sensitive data or expose the standalone server directly to an untrusted network.

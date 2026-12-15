@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: transportation-problem-solver
+    runtime: docker
+    plan: free
+    repo: https://github.com/trxomv/Transportation-Problem-Solver-North-West-Corner-Cell-Method
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
