@@ -32,7 +32,7 @@ The final browser evidence is in [`../screenshots/desktop-results.png`](../scree
 - **HTTP and JSON:** `backend/server.h` and `backend/server.cpp` implement `GET /api/health`, `POST /api/calculate`, JSON conversion, error responses, and static frontend serving.
 - **Entrypoint:** `backend/main.cpp` configures the host, port, and frontend directory.
 - **Frontend:** `frontend/index.html`, `frontend/css/style.css`, and `frontend/js/script.js` implement the semantic UI, responsive styling, dynamic tables, validation, API requests, and result rendering.
-- **Build and dependencies:** CMake uses C++17 and pins cpp-httplib v0.70.0 and nlohmann/json v3.12.0.
+- **Build and dependencies:** CMake 3.24 or newer uses C++17 and pins cpp-httplib v0.70.0 and nlohmann/json v3.12.0.
 
 The accepted limits are 1–20 original rows and columns, with quantities and unit costs from 0 to 1,000,000. These limits keep aggregate totals and costs within the chosen integer representation and JavaScript’s safe integer range.
 
@@ -40,7 +40,7 @@ The accepted limits are 1–20 original rows and columns, with quantities and un
 
 - C++ tests verify the original tie behavior, balanced and unbalanced allocation matrices, zero cells, all-zero input, cost totals, conservation, and invalid dimensions and values.
 - Node integration tests exercise the live C++ REST service and validate response structure, dummy rows and columns, step data, invalid requests, and all-zero output.
-- Selenium browser tests exercise keyboard skip-link use, dimension errors, balanced and unbalanced calculations, mobile layout, and axe-core WCAG checks on initial and result states.
+- Selenium browser tests exercise keyboard skip-link use, dimension errors, balanced and unbalanced calculations, stale-response handling during input edits, mobile layout, and axe-core WCAG checks on initial and result states.
 - Manual screenshot review caught and fixed an allocation-summary total that had referenced a nonexistent response property. The browser test now asserts the adjusted-supply total in that row.
 
 ## Operational note

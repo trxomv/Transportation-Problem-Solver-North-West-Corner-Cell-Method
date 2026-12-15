@@ -6,7 +6,7 @@ A responsive web application that solves balanced and unbalanced transportation 
 
 The project implements the university assignment to solve balanced and unbalanced transportation problems using the North-West Corner Cell Method. It refactors the supplied console program into a modular C++ application and adds an English-language interface for entering and reviewing a transportation problem.
 
-The supplied source is preserved unchanged at [`docs/original-source.c++`](docs/original-source.c++). The refactored implementation retains the original allocation rule, including advancing both indices when a factory’s remaining supply and a warehouse’s remaining demand reach zero in the same step.
+The supplied source is preserved unchanged at [`docs/original-source.c++`](docs/original-source.c++). Its SHA-256 checksum is `7a095e8023a81637fdd8abe6fe26b21f0e55d6c4c6e7213f4c820d2824a7c5ff`. The refactored implementation retains the original allocation rule, including advancing both indices when a factory’s remaining supply and a warehouse’s remaining demand reach zero in the same step.
 
 ## Features
 
@@ -20,11 +20,11 @@ The supplied source is preserved unchanged at [`docs/original-source.c++`](docs/
 
 ## Technologies and dependencies
 
-- C++17, CMake 3.20 or newer, and a C++17-capable compiler.
+- C++17, CMake 3.24 or newer, and a C++17-capable compiler.
 - [cpp-httplib v0.70.0](https://github.com/yhirose/cpp-httplib/releases/tag/v0.70.0) provides the lightweight HTTP server.
 - [nlohmann/json v3.12.0](https://github.com/nlohmann/json/releases/tag/v3.12.0) parses and serializes JSON.
 - HTML5, CSS3, and vanilla JavaScript provide the frontend. No frontend framework or build step is required.
-- Node.js 20 or newer and npm are used for integration and browser tests. The browser tests use Selenium WebDriver, axe-core, and Chromium.
+- Node.js `^22.23.4`, `^24.22.1`, or `>=26.12.1` and npm are required for the integration and browser tests. The browser tests use Selenium WebDriver, axe-core, and Chromium.
 
 CMake fetches the pinned C++ dependencies during configuration. An internet connection is needed for the first configure unless the dependencies are already cached.
 
@@ -102,7 +102,7 @@ The response also includes row and column labels, adjusted supply and demand arr
 
 ## North-West Corner method
 
-The solver begins at the top-left cell. At each cell it allocates the smaller of the remaining supply and remaining demand, subtracts that quantity from both, then advances the exhausted row, column, or both when they are exhausted together. It repeats until it reaches the last row or column. The backend records each visit and movement as it runs the same allocation loop.
+The solver begins at the top-left cell. At each cell it allocates the smaller of the remaining supply and remaining demand, subtracts that quantity from both, then advances the exhausted row, column, or both when they are exhausted together. It continues until the balanced problem is fully allocated. The backend records each visit and movement as it runs the same allocation loop.
 
 The method constructs a feasible starting allocation. It does not minimize transportation cost, so the returned cost is not guaranteed to be the least-cost solution.
 
@@ -148,7 +148,7 @@ npm ci
 npm test
 ```
 
-`npm test` runs the REST integration suite and then the Selenium browser test. Chromium must be installed. Set `CHROME_BIN` if its executable is not at `/usr/bin/chromium`. The browser test exercises the balanced and unbalanced paths, dimension and value validation, keyboard skip-link use, the 390px mobile layout, and axe-core WCAG checks on the initial and results states.
+`npm test` runs the REST integration suite and then the Selenium browser test. Chromium must be installed. Set `CHROME_BIN` if its executable is not at `/usr/bin/chromium`. The browser test exercises the balanced and unbalanced paths, dimension and value validation, visible focus after keyboard skip-link use, stale-response handling when inputs change during a request, the 390px mobile layout, and axe-core WCAG checks on the initial and results states.
 
 The test suite covers tie exhaustion, zero supply and demand cells, an all-zero problem, rectangular matrices, both dummy adjustments, exact allocations and costs, calculation trace content, malformed requests, invalid dimensions, and input boundaries.
 

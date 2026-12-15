@@ -19,8 +19,11 @@ before(async () => {
 });
 
 after(async () => {
-  if (driver) await driver.quit();
-  await stopServer(server?.child);
+  try {
+    if (driver) await driver.quit();
+  } finally {
+    await stopServer(server?.child);
+  }
 });
 
 async function fillInput(id, value) {
@@ -71,6 +74,7 @@ test('responsive page validates inputs and displays real C++ balanced and unbala
   assert.equal(await driver.executeScript('return document.activeElement.className'), 'skip-link');
   await driver.actions().sendKeys(Key.ENTER).perform();
   assert.equal(await driver.executeScript('return document.activeElement.id'), 'top');
+  assert.equal(await driver.executeScript('return getComputedStyle(document.activeElement).outlineStyle'), 'solid');
   const initialA11yViolations = await auditAccessibility();
   assert.deepEqual(initialA11yViolations, [], `initial page accessibility violations: ${JSON.stringify(initialA11yViolations)}`);
 
@@ -104,6 +108,34 @@ test('responsive page validates inputs and displays real C++ balanced and unbala
   assert.equal((await driver.findElements(By.css('#steps-table tbody tr'))).length, 2);
   assert.equal(await driver.findElement(By.css('#allocation-table tbody tr:first-child td:last-child')).getText(), '3');
   assert.equal(await driver.findElement(By.css('#allocation-table tbody tr:last-child td:last-child')).getText(), '5');
+
+  await driver.executeScript(`
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (...args) => {
+      if (args[0] !== '/api/calculate') return originalFetch(...args);
+      return originalFetch(...args).then(async (response) => {
+        const body = await response.text();
+        return new Promise((resolve) => {
+          window.__releaseDelayedCalculation = () => {
+            window.fetch = originalFetch;
+            resolve(new Response(body, {
+              status: response.status,
+              headers: { 'Content-Type': 'application/json' },
+            }));
+          };
+        });
+      });
+    };
+  `);
+  await clickVisible('calculate-button');
+  await driver.wait(async () => driver.executeScript(
+    'return typeof window.__releaseDelayedCalculation === "function";',
+  ), 5_000, 'the delayed calculation response should be ready');
+  await fillInput('supply-0-0', 4);
+  await driver.executeScript('window.__releaseDelayedCalculation();');
+  await driver.wait(async () => driver.findElement(By.id('calculate-button')).isEnabled(), 5_000);
+  assert.equal(await driver.findElement(By.id('results')).isDisplayed(), false);
+  assert.equal(await driver.findElement(By.id('calculation-status')).getText(), 'Inputs changed. Calculate again to refresh the results.');
 
   await fillInput('supply-0-0', 4);
   await fillInput('supply-1-0', 3);

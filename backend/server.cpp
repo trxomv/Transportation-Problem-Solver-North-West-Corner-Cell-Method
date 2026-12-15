@@ -7,6 +7,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <system_error>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -140,15 +142,19 @@ void register_routes(httplib::Server& server) {
       set_json(response, 400, {{"error", "Request body must contain valid JSON."}});
     } catch (const json::exception&) {
       set_json(response, 400, {{"error", "Request JSON has an invalid structure or value."}});
-    } catch (const std::exception&) {
+    } catch (const std::exception& error) {
+      std::cerr << "Calculation request failed: " << error.what() << '\n';
       set_json(response, 500, {{"error", "The calculation could not be completed."}});
     }
   });
 }
 
 int run_server(const std::string& host, int port, const std::filesystem::path& frontend_dir) {
-  if (!std::filesystem::is_directory(frontend_dir)) {
-    std::cerr << "Frontend directory not found: " << frontend_dir << '\n';
+  std::error_code filesystem_error;
+  if (!std::filesystem::is_directory(frontend_dir, filesystem_error)) {
+    std::cerr << "Frontend directory is unavailable: " << frontend_dir;
+    if (filesystem_error) std::cerr << " (" << filesystem_error.message() << ')';
+    std::cerr << '\n';
     return 1;
   }
 

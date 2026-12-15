@@ -23,11 +23,14 @@ async function startServer() {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';
+  let spawnError;
+  child.once('error', (error) => { spawnError = error; });
   child.stdout.on('data', (chunk) => { output += chunk.toString(); });
   child.stderr.on('data', (chunk) => { output += chunk.toString(); });
   const baseUrl = `http://127.0.0.1:${port}`;
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
+    if (spawnError) throw new Error(`Could not start the C++ server at ${binary}: ${spawnError.message}`);
     if (child.exitCode !== null) throw new Error(`C++ server exited before becoming ready.\n${output}`);
     try {
       const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(500) });

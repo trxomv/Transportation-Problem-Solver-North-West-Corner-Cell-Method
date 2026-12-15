@@ -28,7 +28,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .skip-link { position: absolute; z-index: 100; top: -60px; left: 16px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; transition: top 160ms ease; }
 .skip-link:focus { top: 12px; }
 #top { scroll-margin-top: 16px; }
-#top:focus { outline: none; }
+#top:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 .topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; padding: 0 max(24px, calc((100vw - 1160px) / 2)); background: var(--white); border-bottom: 1px solid var(--line); }
 .brand { min-height: 44px; display: inline-flex; align-items: center; gap: 11px; color: var(--navy); text-decoration: none; font-size: 13px; font-weight: 680; letter-spacing: -.015em; }
 .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--white); background: var(--navy); font-size: 11px; letter-spacing: .04em; }

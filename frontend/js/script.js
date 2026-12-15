@@ -10,6 +10,7 @@ const formMessage = document.querySelector('#form-message');
 const calculationStatus = document.querySelector('#calculation-status');
 const resultsSection = document.querySelector('#results');
 let generatedDimensions = { factories: 0, warehouses: 0 };
+let inputRevision = 0;
 
 function showFormMessage(message) {
   formMessage.textContent = message;
@@ -98,6 +99,7 @@ function generateTables(factories, warehouses, focusFirstInput = true) {
   makeQuantityTable(document.querySelector('#demand-inputs'), warehouses, 'W', 'demand', 'Required demand', 'Demand');
   makeCostTable(factories, warehouses);
   generatedDimensions = { factories, warehouses };
+  inputRevision += 1;
   document.querySelector('#supply-count').textContent = String(factories).padStart(2, '0');
   document.querySelector('#demand-count').textContent = String(warehouses).padStart(2, '0');
   document.querySelector('#matrix-size').textContent = `${factories} × ${warehouses}`;
@@ -280,6 +282,7 @@ setupForm.addEventListener('submit', (event) => {
 
 for (const input of [factoryCountInput, warehouseCountInput]) {
   input.addEventListener('input', () => {
+    inputRevision += 1;
     showFormMessage('');
     const factories = Number(factoryCountInput.value);
     const warehouses = Number(warehouseCountInput.value);
@@ -293,23 +296,11 @@ for (const input of [factoryCountInput, warehouseCountInput]) {
   });
 }
 
-document.querySelector('#supply-inputs').addEventListener('input', (event) => {
-  if (event.target.matches('.data-input')) {
-    resultsSection.hidden = true;
-    setStatus('Inputs changed. Calculate again to refresh the results.');
-  }
-});
-document.querySelector('#demand-inputs').addEventListener('input', (event) => {
-  if (event.target.matches('.data-input')) {
-    resultsSection.hidden = true;
-    setStatus('Inputs changed. Calculate again to refresh the results.');
-  }
-});
-document.querySelector('#cost-inputs').addEventListener('input', (event) => {
-  if (event.target.matches('.data-input')) {
-    resultsSection.hidden = true;
-    setStatus('Inputs changed. Calculate again to refresh the results.');
-  }
+document.querySelector('.workspace').addEventListener('input', (event) => {
+  if (!event.target.matches('.data-input')) return;
+  inputRevision += 1;
+  resultsSection.hidden = true;
+  setStatus('Inputs changed. Calculate again to refresh the results.');
 });
 
 calculateButton.addEventListener('click', async () => {
@@ -327,6 +318,7 @@ calculateButton.addEventListener('click', async () => {
     return;
   }
 
+  const submittedRevision = inputRevision;
   calculateButton.disabled = true;
   calculateButton.querySelector('.button-label').textContent = 'Calculating…';
   setStatus('Sending the problem to the C++ calculation engine…');
@@ -338,11 +330,13 @@ calculateButton.addEventListener('click', async () => {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || `Calculation failed (HTTP ${response.status}).`);
-    renderResult(body);
+    if (submittedRevision === inputRevision) renderResult(body);
   } catch (error) {
-    setStatus(error instanceof TypeError
-      ? 'Could not reach the C++ backend. Confirm the application server is running, then try again.'
-      : error.message, 'error');
+    if (submittedRevision === inputRevision) {
+      setStatus(error instanceof TypeError
+        ? 'Could not reach the C++ backend. Confirm the application server is running, then try again.'
+        : error.message, 'error');
+    }
   } finally {
     calculateButton.disabled = Number(factoryCountInput.value) !== generatedDimensions.factories ||
       Number(warehouseCountInput.value) !== generatedDimensions.warehouses;
