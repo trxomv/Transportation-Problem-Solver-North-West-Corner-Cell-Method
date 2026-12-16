@@ -50,7 +50,7 @@
             <span class="field-title">Factories <span class="field-unit">SUPPLY SOURCES</span></span>
             <span class="number-control">
               <span class="field-symbol" aria-hidden="true">F</span>
-              <input id="factory-count" name="factories" type="number" min="1" max="20" value="3" inputmode="numeric" required aria-describedby="dimension-help">
+              <input id="factory-count" name="factories" type="number" min="1" max="100" value="3" inputmode="numeric" required aria-describedby="dimension-help">
               <span class="field-suffix">rows</span>
             </span>
           </label>
@@ -59,13 +59,17 @@
             <span class="field-title">Warehouses <span class="field-unit">DEMAND DESTINATIONS</span></span>
             <span class="number-control">
               <span class="field-symbol warehouse-symbol" aria-hidden="true">W</span>
-              <input id="warehouse-count" name="warehouses" type="number" min="1" max="20" value="4" inputmode="numeric" required aria-describedby="dimension-help">
+              <input id="warehouse-count" name="warehouses" type="number" min="1" max="100" value="3" inputmode="numeric" required aria-describedby="dimension-help">
               <span class="field-suffix">cols</span>
             </span>
           </label>
           <button class="button button-primary" id="generate-button" type="submit">Generate input tables <span aria-hidden="true">→</span></button>
         </div>
-        <p class="form-note" id="dimension-help"><span aria-hidden="true">ⓘ</span> Use 1–20 of each. Quantities and unit costs must be whole numbers from 0 to 1,000,000.</p>
+        <p class="form-note" id="dimension-help"><span aria-hidden="true">ⓘ</span> Up to 100 of each, with at most 2,500 route cells. Quantities and unit costs: whole numbers from 0 to 1,000,000.</p>
+        <div class="setup-actions">
+          <button class="button button-secondary" id="sample-button" type="button">Load 3×3 reference example</button>
+          <button class="button button-quiet" id="reset-button" type="button">Reset inputs</button>
+        </div>
         <p class="form-message" id="form-message" role="alert" hidden></p>
       </form>
 
@@ -104,6 +108,39 @@
         <div class="adjustment-banner" id="adjustment-banner" hidden></div>
         <div class="adjusted-totals" id="adjusted-totals"></div>
 
+        <section class="result-section animation-section" aria-labelledby="animation-title">
+          <div class="result-section-heading">
+            <div><p class="section-kicker">04 <span>LIVE WALKTHROUGH</span></p><h3 id="animation-title">Watch the allocations</h3><p>Every allocation and remaining balance below follows the C++ calculation trace.</p></div>
+            <span class="steps-tag">BACKEND-DRIVEN</span>
+          </div>
+          <div class="animation-panel">
+            <div class="animation-toolbar" aria-label="Animation controls">
+              <div class="animation-buttons">
+                <button class="button button-secondary" id="animation-toggle" type="button">Start animation</button>
+                <button class="button button-quiet" id="previous-step" type="button" disabled>Previous</button>
+                <button class="button button-quiet" id="next-step" type="button">Next</button>
+                <button class="button button-quiet" id="restart-animation" type="button">Restart</button>
+                <button class="button button-quiet" id="show-all-steps" type="button">Show all steps</button>
+              </div>
+              <label class="speed-control" for="animation-speed">Speed
+                <select id="animation-speed">
+                  <option value="1500">Slow</option>
+                  <option value="850" selected>Normal</option>
+                  <option value="350">Fast</option>
+                </select>
+              </label>
+            </div>
+            <p class="animation-progress" id="animation-progress" role="status" aria-live="polite"></p>
+            <div class="route-callout" id="route-callout" aria-live="off"></div>
+            <div class="table-scroll animation-matrix-scroll" id="animation-matrix" aria-label="Animated transportation cost and allocation matrix"></div>
+            <div class="animation-state-grid">
+              <section class="state-card" aria-labelledby="remaining-supply-title"><h4 id="remaining-supply-title">Remaining supply</h4><div id="remaining-supply"></div></section>
+              <section class="state-card" aria-labelledby="remaining-demand-title"><h4 id="remaining-demand-title">Remaining demand</h4><div id="remaining-demand"></div></section>
+            </div>
+            <div class="cost-ledger"><span>Allocation cost so far</span><p id="cost-expression">No allocations yet</p><strong id="cumulative-cost">0</strong></div>
+          </div>
+        </section>
+
         <section class="result-section" aria-labelledby="allocation-title">
           <div class="result-section-heading"><div><h3 id="allocation-title">Allocation table</h3><p>Units assigned to each route by the North-West Corner Method</p></div></div>
           <div class="table-scroll result-table-scroll" id="allocation-table"></div>
@@ -115,12 +152,12 @@
         </section>
 
         <section class="result-section" aria-labelledby="steps-title">
-          <div class="result-section-heading"><div><p class="section-kicker">04 <span>ALGORITHM TRACE</span></p><h3 id="steps-title">North-West Corner calculation steps</h3><p>Step-by-step state returned by the C++ calculation engine</p></div></div>
+          <div class="result-section-heading"><div><p class="section-kicker">05 <span>ALGORITHM TRACE</span></p><h3 id="steps-title">North-West Corner calculation steps</h3><p>Step-by-step state returned by the C++ calculation engine</p></div></div>
           <div class="table-scroll result-table-scroll" id="steps-table"></div>
         </section>
       </section>
     </section>
-    <footer><span>Transportation Problem Solver</span><span>North-West Corner Cell Method <span class="footer-dot"></footer>
+    <footer><span>Transportation Problem Solver</span><span>North-West Corner Cell Method <span class="footer-dot">·</span> C++17</span></footer>
   </main>
 </body>
 </html>

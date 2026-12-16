@@ -76,6 +76,8 @@ json to_json(const transportation::Result& result) {
   for (const auto& step : result.steps) {
     steps.push_back({
         {"number", step.number},
+        {"factoryIndex", step.factory_index},
+        {"warehouseIndex", step.warehouse_index},
         {"factory", result.factory_labels.at(step.factory_index)},
         {"warehouse", result.warehouse_labels.at(step.warehouse_index)},
         {"availableSupply", step.available_supply},
@@ -83,6 +85,11 @@ json to_json(const transportation::Result& result) {
         {"allocatedQuantity", step.allocated_quantity},
         {"updatedRemainingSupply", step.updated_remaining_supply},
         {"updatedRemainingDemand", step.updated_remaining_demand},
+        {"unitCost", step.unit_cost},
+        {"routeCost", step.route_cost},
+        {"cumulativeCost", step.cumulative_cost},
+        {"remainingSupply", step.remaining_supply},
+        {"remainingDemandByWarehouse", step.remaining_demand_by_warehouse},
         {"movement", step.movement}});
   }
 
@@ -115,6 +122,7 @@ json to_json(const transportation::Result& result) {
       {"warehouseLabels", result.warehouse_labels},
       {"adjustedSupply", result.adjusted_supply},
       {"adjustedDemand", result.adjusted_demand},
+      {"adjustedCosts", result.adjusted_costs},
       {"allocation", result.allocation},
       {"allocatedSupplyTotals", result.allocated_supply_totals},
       {"allocatedDemandTotals", result.allocated_demand_totals},

@@ -10,7 +10,8 @@ namespace transportation {
 
 using Quantity = std::int64_t;
 
-inline constexpr std::size_t kMaxDimension = 20;
+inline constexpr std::size_t kMaxDimension = 100;
+inline constexpr std::size_t kMaxCostCells = 2'500;
 inline constexpr Quantity kMaxInputValue = 1'000'000;
 
 struct Input {
@@ -34,6 +35,11 @@ struct CalculationStep {
   Quantity allocated_quantity{};
   Quantity updated_remaining_supply{};
   Quantity updated_remaining_demand{};
+  Quantity unit_cost{};
+  Quantity route_cost{};
+  Quantity cumulative_cost{};
+  std::vector<Quantity> remaining_supply;
+  std::vector<Quantity> remaining_demand_by_warehouse;
   std::string movement;
 };
 
@@ -55,6 +61,7 @@ struct Result {
   std::vector<Quantity> adjusted_demand;
   std::vector<std::string> factory_labels;
   std::vector<std::string> warehouse_labels;
+  std::vector<std::vector<Quantity>> adjusted_costs;
   std::optional<BalancingAdjustment> adjustment;
   std::vector<std::vector<Quantity>> allocation;
   std::vector<Quantity> allocated_supply_totals;

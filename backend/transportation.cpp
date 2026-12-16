@@ -34,6 +34,10 @@ Result solve(const Input& input) {
     throw std::invalid_argument("Each dimension must be between 1 and " +
                                 std::to_string(kMaxDimension) + ".");
   }
+  if (input.supply.size() > kMaxCostCells / input.demand.size()) {
+    throw std::invalid_argument("The transportation matrix cannot exceed " +
+                                std::to_string(kMaxCostCells) + " route cells.");
+  }
   if (input.costs.size() != input.supply.size()) {
     throw std::invalid_argument("The cost matrix must have one row per factory.");
   }
@@ -83,6 +87,7 @@ Result solve(const Input& input) {
 
   const std::size_t factory_count = result.adjusted_supply.size();
   const std::size_t warehouse_count = result.adjusted_demand.size();
+  result.adjusted_costs = costs;
   result.allocation.assign(factory_count, std::vector<Quantity>(warehouse_count, 0));
   auto remaining_supply = result.adjusted_supply;
   auto remaining_demand = result.adjusted_demand;
@@ -95,6 +100,9 @@ Result solve(const Input& input) {
     const Quantity available_supply = remaining_supply[current_factory];
     const Quantity available_demand = remaining_demand[current_warehouse];
     const Quantity quantity = std::min(available_supply, available_demand);
+    const Quantity unit_cost = costs[current_factory][current_warehouse];
+    const Quantity route_cost = quantity * unit_cost;
+    result.total_transportation_cost += route_cost;
 
     // Preserve the original North-West Corner allocation rule and traversal.
     result.allocation[current_factory][current_warehouse] = quantity;
@@ -123,6 +131,11 @@ Result solve(const Input& input) {
         quantity,
         remaining_supply[current_factory],
         remaining_demand[current_warehouse],
+        unit_cost,
+        route_cost,
+        result.total_transportation_cost,
+        remaining_supply,
+        remaining_demand,
         std::move(movement)});
   }
 
@@ -142,7 +155,6 @@ Result solve(const Input& input) {
       if (quantity == 0) continue;
       const Quantity unit_cost = costs[row][column];
       const Quantity route_cost = quantity * unit_cost;
-      result.total_transportation_cost += route_cost;
       result.details.push_back(TransportationDetail{
           result.factory_labels[row], result.warehouse_labels[column],
           quantity, unit_cost, route_cost});

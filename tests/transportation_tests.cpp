@@ -114,6 +114,24 @@ void test_balanced_unequal_dimensions() {
   check_conservation(result);
 }
 
+void test_dimensions_above_legacy_cap_are_dynamic() {
+  transportation::Input input;
+  input.supply.assign(25, 1);
+  input.demand.assign(25, 1);
+  input.costs.assign(25, std::vector<transportation::Quantity>(25, 2));
+
+  const auto result = transportation::solve(input);
+  check(result.allocation.size() == 25, "larger dynamic input preserves all factory rows");
+  check(result.allocation.front().size() == 25, "larger dynamic input preserves all warehouse columns");
+  check(result.steps.size() == 25, "larger dynamic input generates backend steps");
+  check(result.total_transportation_cost == 50, "larger dynamic input cost is calculated");
+  check(result.steps.back().cumulative_cost == result.total_transportation_cost,
+        "last step cumulative cost matches the solution cost");
+  check(result.adjusted_costs.size() == 25 && result.adjusted_costs.front().size() == 25,
+        "backend returns the dynamically sized cost matrix");
+  check_conservation(result);
+}
+
 void test_all_zero_problem() {
   const transportation::Input input{{0}, {0}, {{0}}};
   const auto result = transportation::solve(input);
@@ -145,6 +163,11 @@ void test_invalid_inputs() {
   expect_invalid({oversized, {0}, oversized_costs}, "excessive factory dimension");
   expect_invalid({{0}, oversized, {std::vector<transportation::Quantity>(oversized.size(), 0)}},
                  "excessive warehouse dimension");
+  const std::vector<transportation::Quantity> too_many_rows(51, 0);
+  const std::vector<transportation::Quantity> too_many_columns(50, 0);
+  const std::vector<std::vector<transportation::Quantity>> too_many_cells(
+      51, std::vector<transportation::Quantity>(50, 0));
+  expect_invalid({too_many_rows, too_many_columns, too_many_cells}, "excessive route-cell count");
 }
 
 }  // namespace
@@ -156,6 +179,7 @@ int main() {
     test_demand_surplus_adds_dummy_factory();
     test_zero_supply_and_demand_cells();
     test_balanced_unequal_dimensions();
+    test_dimensions_above_legacy_cap_are_dynamic();
     test_all_zero_problem();
     test_invalid_inputs();
   } catch (const std::exception& error) {

@@ -31,16 +31,18 @@ The final browser evidence is in [`../screenshots/desktop-results.png`](../scree
 - **Domain:** `backend/transportation.h` and `backend/transportation.cpp` contain input/result types, limits, validation, balancing, North-West Corner allocation, cost summation, and step generation.
 - **HTTP and JSON:** `backend/server.h` and `backend/server.cpp` implement `GET /api/health`, `POST /api/calculate`, JSON conversion, error responses, and static frontend serving.
 - **Entrypoint:** `backend/main.cpp` configures the host, port, and frontend directory.
-- **Frontend:** `frontend/index.html`, `frontend/css/style.css`, and `frontend/js/script.js` implement the semantic UI, responsive styling, dynamic tables, validation, API requests, and result rendering.
+- **Frontend:** `frontend/index.html`, `frontend/css/style.css`, and `frontend/js/script.js` implement the semantic UI, responsive styling, dynamic tables, validation, API requests, result rendering, and reversible playback of backend step snapshots.
 - **Build and dependencies:** CMake 3.24 or newer uses C++17 and pins cpp-httplib v0.70.0 and nlohmann/json v3.12.0.
 
-The accepted limits are 1–20 original rows and columns, with quantities and unit costs from 0 to 1,000,000. These limits keep aggregate totals and costs within the chosen integer representation and JavaScript’s safe integer range.
+The app accepts up to 100 original rows and columns and at most 2,500 original route cells. This practical UI/resource budget permits different rectangular and larger-than-legacy problems without allowing uncontrolled matrix generation. Quantities and unit costs are integers from 0 to 1,000,000; aggregate route costs stay within signed 64-bit integer and JavaScript safe-integer ranges.
+
+Each backend calculation step carries its zero-based row and column indexes, allocation, route and cumulative costs, and complete remaining-supply and remaining-demand snapshots. The browser uses those snapshots to render, pause, resume, rewind, advance, restart, or show all steps; it never reimplements the allocation rule.
 
 ## Verification strategy
 
 - C++ tests verify the original tie behavior, balanced and unbalanced allocation matrices, zero cells, all-zero input, cost totals, conservation, and invalid dimensions and values.
-- Node integration tests exercise the live C++ REST service and validate response structure, dummy rows and columns, step data, invalid requests, and all-zero output.
-- Selenium browser tests exercise keyboard skip-link use, dimension errors, balanced and unbalanced calculations, stale-response handling during input edits, mobile layout, and axe-core WCAG checks on initial and result states.
+- Node integration tests exercise the live C++ REST service and validate response structure, dummy rows and columns, step snapshots and costs, 4×5 and above-20 dimensions, invalid requests, and all-zero output.
+- Selenium browser tests exercise keyboard skip-link use, resource-budget errors, dynamic 4×5 table generation, sample/reset, balanced and unbalanced calculations, animation navigation/playback, stale-response handling during input edits, mobile layout, and axe-core WCAG checks on initial and result states.
 - Manual screenshot review caught and fixed an allocation-summary total that had referenced a nonexistent response property. The browser test now asserts the adjusted-supply total in that row.
 
 ## Operational note

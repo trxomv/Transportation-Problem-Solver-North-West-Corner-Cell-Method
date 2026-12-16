@@ -47,6 +47,14 @@ test('balanced tie exhaustion preserves the original allocation and movement rul
   assert.equal(result.steps[0].allocatedQuantity, 3);
   assert.equal(result.steps[0].updatedRemainingSupply, 0);
   assert.equal(result.steps[0].updatedRemainingDemand, 0);
+  assert.equal(result.steps[0].factoryIndex, 0);
+  assert.equal(result.steps[0].warehouseIndex, 0);
+  assert.equal(result.steps[0].unitCost, 1);
+  assert.equal(result.steps[0].routeCost, 3);
+  assert.equal(result.steps[0].cumulativeCost, 3);
+  assert.deepEqual(result.steps[0].remainingSupply, [0, 2]);
+  assert.deepEqual(result.steps[0].remainingDemandByWarehouse, [0, 2]);
+  assert.deepEqual(result.adjustedCosts, [[1, 4], [3, 2]]);
 });
 
 test('surplus supply adds a zero-cost dummy warehouse before the same method runs', async () => {
@@ -65,6 +73,11 @@ test('surplus supply adds a zero-cost dummy warehouse before the same method run
   assert.equal(result.transportationDetails.at(-1).unitCost, 0);
   assert.equal(result.totalTransportationCost, 10);
   assert.equal(result.steps.length, 4);
+  assert.equal(result.steps.at(-1).unitCost, 0);
+  assert.equal(result.steps.at(-1).cumulativeCost, result.totalTransportationCost);
+  assert.deepEqual(result.steps.at(-1).remainingSupply, [0, 0]);
+  assert.deepEqual(result.steps.at(-1).remainingDemandByWarehouse, [0, 0, 0]);
+  assert.equal(result.adjustedCosts[0].at(-1), 0);
 });
 
 test('surplus demand adds a zero-cost dummy factory before the same method runs', async () => {
@@ -79,6 +92,11 @@ test('surplus demand adds a zero-cost dummy factory before the same method runs'
   assert.equal(result.factoryLabels[2], 'Dummy factory');
   assert.equal(result.transportationDetails.at(-1).unitCost, 0);
   assert.equal(result.totalTransportationCost, 9);
+  assert.equal(result.steps.at(-1).unitCost, 0);
+  assert.equal(result.steps.at(-1).cumulativeCost, result.totalTransportationCost);
+  assert.deepEqual(result.steps.at(-1).remainingSupply, [0, 0, 0]);
+  assert.deepEqual(result.steps.at(-1).remainingDemandByWarehouse, [0, 0]);
+  assert.equal(result.adjustedCosts.at(-1).every((cost) => cost === 0), true);
 });
 
 test('zero supply and demand cells remain visible in the backend-generated trace', async () => {
@@ -103,6 +121,59 @@ test('balanced unequal dimensions return a rectangular allocation and correct co
   assert.equal(result.steps.length, 4);
 });
 
+test('4×5 input is calculated dynamically and returns matching backend animation states', async () => {
+  const payload = {
+    supply: [2, 4, 3, 6],
+    demand: [1, 2, 3, 4, 5],
+    costs: [[1, 2, 3, 4, 5], [2, 3, 4, 5, 6], [3, 4, 5, 6, 7], [4, 5, 6, 7, 8]],
+  };
+  const response = await calculate(payload);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result.allocation, [[1, 1, 0, 0, 0], [0, 1, 3, 0, 0], [0, 0, 0, 3, 0], [0, 0, 0, 1, 5]]);
+  assert.equal(result.totalTransportationCost, 83);
+  assert.deepEqual(result.adjustedCosts, payload.costs);
+  assert.equal(result.steps.length, 7);
+  assert.deepEqual(result.steps.at(-1).remainingSupply, [0, 0, 0, 0]);
+  assert.deepEqual(result.steps.at(-1).remainingDemandByWarehouse, [0, 0, 0, 0, 0]);
+  assert.equal(result.steps.at(-1).cumulativeCost, result.totalTransportationCost);
+  for (const step of result.steps) {
+    assert.equal(step.factory, result.factoryLabels[step.factoryIndex]);
+    assert.equal(step.warehouse, result.warehouseLabels[step.warehouseIndex]);
+    assert.equal(step.unitCost, payload.costs[step.factoryIndex][step.warehouseIndex]);
+    assert.equal(step.routeCost, step.unitCost * step.allocatedQuantity);
+  }
+});
+
+test('3×2 input produces a dynamic rectangular allocation', async () => {
+  const response = await calculate({
+    supply: [1, 2, 3],
+    demand: [2, 4],
+    costs: [[1, 2], [3, 4], [5, 6]],
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result.allocation, [[1, 0], [1, 1], [0, 3]]);
+  assert.equal(result.totalTransportationCost, 26);
+  assert.equal(result.steps.length, 4);
+});
+
+test('the 100×25 resource-boundary matrix remains solvable through the REST API', async () => {
+  const response = await calculate({
+    supply: Array(100).fill(1),
+    demand: Array(25).fill(4),
+    costs: Array.from({ length: 100 }, () => Array(25).fill(0)),
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.allocation.length, 100);
+  assert.equal(result.allocation[0].length, 25);
+  assert.equal(result.steps.length, 100);
+  assert.equal(result.totalTransportationCost, 0);
+  assert.deepEqual(result.steps.at(-1).remainingSupply, Array(100).fill(0));
+  assert.deepEqual(result.steps.at(-1).remainingDemandByWarehouse, Array(25).fill(0));
+});
+
 test('all-zero input returns a balanced zero-cost solution and a backend trace', async () => {
   const response = await calculate({ supply: [0], demand: [0], costs: [[0]] });
   const result = await response.json();
@@ -124,7 +195,8 @@ test('invalid, negative, fractional, and malformed data receive a clear 400 resp
     { supply: [1], demand: [1], costs: [[-1]] },
     { supply: [1.5], demand: [1], costs: [[1]] },
     { supply: [1], demand: [1], costs: [] },
-    { supply: [0], demand: Array(21).fill(0), costs: [Array(21).fill(0)] },
+    { supply: [0], demand: Array(101).fill(0), costs: [Array(101).fill(0)] },
+    { supply: Array(51).fill(0), demand: Array(50).fill(0), costs: Array.from({ length: 51 }, () => Array(50).fill(0)) },
     {},
   ]) {
     const response = await calculate(payload);
