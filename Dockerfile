@@ -12,6 +12,7 @@ RUN apt-get update \
 WORKDIR /src
 COPY CMakeLists.txt ./
 COPY backend/ ./backend/
+COPY docs/original-source.c++ ./docs/original-source.c++
 COPY frontend/ ./frontend/
 
 RUN cmake -S . -B /build \

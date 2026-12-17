@@ -4,6 +4,5 @@ build/
 cmake-build-*/
 node_modules/
 tests/
-docs/
 screenshots/
 *.log

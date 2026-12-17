@@ -29,9 +29,18 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(cpp_httplib nlohmann_json)
 
-add_library(transportation_core backend/transportation.cpp)
+add_library(transportation_core
+  backend/transportation.cpp
+  backend/original_algorithm_adapter.cpp
+)
 target_include_directories(transportation_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/backend")
 target_compile_features(transportation_core PUBLIC cxx_std_17)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  # The preserved source prints route products using int arithmetic. Its
+  # total-cost calculation is widened; define wrapping for that display-only
+  # expression without editing the authoritative source file.
+  target_compile_options(transportation_core PRIVATE -fwrapv)
+endif()
 
 add_executable(transportation-server backend/main.cpp backend/server.cpp)
 target_link_libraries(transportation-server PRIVATE

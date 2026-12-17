@@ -1,4 +1,5 @@
 #include "transportation.h"
+#include "original_algorithm_adapter.h"
 
 #include <algorithm>
 #include <numeric>
@@ -6,44 +7,45 @@
 #include <utility>
 
 namespace transportation {
+using namespace std;
 namespace {
 
-void validate_values(const std::vector<Quantity>& values, const std::string& name) {
+void validate_values(const vector<Quantity>& values, const string& name) {
   for (const Quantity value : values) {
     if (value < 0) {
-      throw std::invalid_argument(name + " values cannot be negative.");
+      throw invalid_argument(name + " values cannot be negative.");
     }
     if (value > kMaxInputValue) {
-      throw std::invalid_argument(name + " values cannot exceed " +
-                                  std::to_string(kMaxInputValue) + ".");
+      throw invalid_argument(name + " values cannot exceed " +
+                                  to_string(kMaxInputValue) + ".");
     }
   }
 }
 
-Quantity sum_values(const std::vector<Quantity>& values) {
-  return std::accumulate(values.begin(), values.end(), Quantity{0});
+Quantity sum_values(const vector<Quantity>& values) {
+  return accumulate(values.begin(), values.end(), Quantity{0});
 }
 
 }  // namespace
 
 Result solve(const Input& input) {
   if (input.supply.empty() || input.demand.empty()) {
-    throw std::invalid_argument("Enter at least one factory and one warehouse.");
+    throw invalid_argument("Enter at least one factory and one warehouse.");
   }
   if (input.supply.size() > kMaxDimension || input.demand.size() > kMaxDimension) {
-    throw std::invalid_argument("Each dimension must be between 1 and " +
-                                std::to_string(kMaxDimension) + ".");
+    throw invalid_argument("Each dimension must be between 1 and " +
+                                to_string(kMaxDimension) + ".");
   }
   if (input.supply.size() > kMaxCostCells / input.demand.size()) {
-    throw std::invalid_argument("The transportation matrix cannot exceed " +
-                                std::to_string(kMaxCostCells) + " route cells.");
+    throw invalid_argument("The transportation matrix cannot exceed " +
+                                to_string(kMaxCostCells) + " route cells.");
   }
   if (input.costs.size() != input.supply.size()) {
-    throw std::invalid_argument("The cost matrix must have one row per factory.");
+    throw invalid_argument("The cost matrix must have one row per factory.");
   }
   for (const auto& row : input.costs) {
     if (row.size() != input.demand.size()) {
-      throw std::invalid_argument("Every cost row must have one value per warehouse.");
+      throw invalid_argument("Every cost row must have one value per warehouse.");
     }
     validate_values(row, "Transportation cost");
   }
@@ -58,11 +60,11 @@ Result solve(const Input& input) {
   result.adjusted_demand = input.demand;
   auto costs = input.costs;
 
-  for (std::size_t index = 0; index < input.supply.size(); ++index) {
-    result.factory_labels.push_back("Factory " + std::to_string(index + 1));
+  for (size_t index = 0; index < input.supply.size(); ++index) {
+    result.factory_labels.push_back("Factory " + to_string(index + 1));
   }
-  for (std::size_t index = 0; index < input.demand.size(); ++index) {
-    result.warehouse_labels.push_back("Warehouse " + std::to_string(index + 1));
+  for (size_t index = 0; index < input.demand.size(); ++index) {
+    result.warehouse_labels.push_back("Warehouse " + to_string(index + 1));
   }
 
   if (result.original_total_supply > result.original_total_demand) {
@@ -82,34 +84,38 @@ Result solve(const Input& input) {
   result.adjusted_total_supply = sum_values(result.adjusted_supply);
   result.adjusted_total_demand = sum_values(result.adjusted_demand);
   if (result.adjusted_total_supply != result.adjusted_total_demand) {
-    throw std::logic_error("Internal balancing invariant failed.");
+    throw logic_error("Internal balancing invariant failed.");
   }
 
-  const std::size_t factory_count = result.adjusted_supply.size();
-  const std::size_t warehouse_count = result.adjusted_demand.size();
+  const size_t factory_count = result.adjusted_supply.size();
+  const size_t warehouse_count = result.adjusted_demand.size();
   result.adjusted_costs = costs;
-  result.allocation.assign(factory_count, std::vector<Quantity>(warehouse_count, 0));
+  const OriginalConsoleResult original_result =
+      run_original_console_solver(Input{result.adjusted_supply, result.adjusted_demand, costs});
+  result.allocation = original_result.allocation;
   auto remaining_supply = result.adjusted_supply;
   auto remaining_demand = result.adjusted_demand;
+  Quantity traced_total_cost = 0;
 
-  std::size_t factory = 0;
-  std::size_t warehouse = 0;
+  size_t factory = 0;
+  size_t warehouse = 0;
   while (factory < factory_count && warehouse < warehouse_count) {
-    const std::size_t current_factory = factory;
-    const std::size_t current_warehouse = warehouse;
+    const size_t current_factory = factory;
+    const size_t current_warehouse = warehouse;
     const Quantity available_supply = remaining_supply[current_factory];
     const Quantity available_demand = remaining_demand[current_warehouse];
-    const Quantity quantity = std::min(available_supply, available_demand);
+    const Quantity quantity = result.allocation[current_factory][current_warehouse];
+    if (quantity != min(available_supply, available_demand)) {
+      throw logic_error("The original C++ allocation disagrees with its North-West Corner step state.");
+    }
     const Quantity unit_cost = costs[current_factory][current_warehouse];
     const Quantity route_cost = quantity * unit_cost;
-    result.total_transportation_cost += route_cost;
+    traced_total_cost += route_cost;
 
-    // Preserve the original North-West Corner allocation rule and traversal.
-    result.allocation[current_factory][current_warehouse] = quantity;
     remaining_supply[current_factory] -= quantity;
     remaining_demand[current_warehouse] -= quantity;
 
-    std::string movement;
+    string movement;
     if (remaining_supply[current_factory] == 0 && remaining_demand[current_warehouse] == 0) {
       movement = "Advance to the next factory and warehouse.";
       ++factory;
@@ -133,24 +139,29 @@ Result solve(const Input& input) {
         remaining_demand[current_warehouse],
         unit_cost,
         route_cost,
-        result.total_transportation_cost,
+        traced_total_cost,
         remaining_supply,
         remaining_demand,
-        std::move(movement)});
+        move(movement)});
   }
+
+  if (traced_total_cost != original_result.total_transportation_cost) {
+    throw logic_error("The traced route costs disagree with the original C++ program's total.");
+  }
+  result.total_transportation_cost = original_result.total_transportation_cost;
 
   result.allocated_supply_totals.assign(factory_count, 0);
   result.allocated_demand_totals.assign(warehouse_count, 0);
-  for (std::size_t row = 0; row < factory_count; ++row) {
-    for (std::size_t column = 0; column < warehouse_count; ++column) {
+  for (size_t row = 0; row < factory_count; ++row) {
+    for (size_t column = 0; column < warehouse_count; ++column) {
       const Quantity quantity = result.allocation[row][column];
       result.allocated_supply_totals[row] += quantity;
       result.allocated_demand_totals[column] += quantity;
     }
   }
 
-  for (std::size_t row = 0; row < factory_count; ++row) {
-    for (std::size_t column = 0; column < warehouse_count; ++column) {
+  for (size_t row = 0; row < factory_count; ++row) {
+    for (size_t column = 0; column < warehouse_count; ++column) {
       const Quantity quantity = result.allocation[row][column];
       if (quantity == 0) continue;
       const Quantity unit_cost = costs[row][column];
