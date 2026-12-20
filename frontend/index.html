@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102a43" />
+    <meta
+      name="description"
+      content="Solve balanced and unbalanced transportation problems using the North-West Corner Cell Method."
+    />
+    <title>Transportation Problem Solver</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/script.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#top">Skip to main content</a>
+    <header class="topbar">
+      <a class="brand" href="#top">
+        <span class="brand-mark">TP</span>
+        <span
+          >Operations Research <span class="brand-divider">/</span> Solver</span
+        >
+      </a>
+      <a class="top-link" href="#method"
+        >About the method <span aria-hidden="true">↗</span></a
+      >
+    </header>
+
+    <main id="top" class="page-shell" tabindex="-1">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span> A study-focused
+            planning tool
+          </p>
+          <h1 id="page-title">
+            Transportation<br /><span>Problem Solver</span>
+          </h1>
+          <p class="hero-description">
+            Set up your supply, demand, and route costs. Explore how the
+            North-West Corner Cell Method builds a feasible allocation.
+          </p>
+        </div>
+        <aside
+          class="method-card"
+          id="method"
+          aria-label="Calculation method and engine status"
+        >
+          <span class="method-label">CALCULATION METHOD</span>
+          <strong>North-West Corner</strong>
+          <span class="method-rule"></span>
+          <span class="method-meta"
+            ><span class="status-dot" id="engine-dot" aria-hidden="true"></span
+            ><span id="engine-status">Connecting to C++ engine…</span></span
+          >
+        </aside>
+      </section>
+
+      <section class="workspace" aria-label="Transportation problem solver">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">01 <span>PROBLEM SETUP</span></p>
+            <h2>Define your network</h2>
+            <p class="section-intro">
+              Choose the number of factories and warehouses, then enter the
+              quantities and unit costs.
+            </p>
+          </div>
+          <span class="step-pill"><span>1</span> Setup</span>
+        </div>
+
+        <form class="setup-card" id="setup-form" novalidate>
+          <div class="dimension-fields">
+            <label class="field" for="factory-count">
+              <span class="field-title"
+                >Factories <span class="field-unit">SUPPLY SOURCES</span></span
+              >
+              <span class="number-control">
+                <span class="field-symbol" aria-hidden="true">F</span>
+                <input
+                  id="factory-count"
+                  name="factories"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value="3"
+                  inputmode="numeric"
+                  required
+                  aria-describedby="dimension-help"
+                />
+                <span class="field-suffix">rows</span>
+              </span>
+            </label>
+            <span class="dimension-cross" aria-hidden="true">×</span>
+            <label class="field" for="warehouse-count">
+              <span class="field-title"
+                >Warehouses
+                <span class="field-unit">DEMAND DESTINATIONS</span></span
+              >
+              <span class="number-control">
+                <span class="field-symbol warehouse-symbol" aria-hidden="true"
+                  >W</span
+                >
+                <input
+                  id="warehouse-count"
+                  name="warehouses"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value="4"
+                  inputmode="numeric"
+                  required
+                  aria-describedby="dimension-help"
+                />
+                <span class="field-suffix">cols</span>
+              </span>
+            </label>
+            <button
+              class="button button-primary"
+              id="generate-button"
+              type="submit"
+            >
+              Generate input tables <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p class="form-note" id="dimension-help">
+            <span aria-hidden="true">ⓘ</span> Use 1–20 of each. Quantities and
+            unit costs must be whole numbers from 0 to 1,000,000.
+          </p>
+          <p class="form-message" id="form-message" role="alert" hidden></p>
+        </form>
+
+        <div class="input-grid">
+          <section class="data-card" aria-labelledby="supply-title">
+            <div class="card-heading">
+              <span class="card-icon supply-icon" aria-hidden="true">↑</span>
+              <div>
+                <h3 id="supply-title">Factory supply</h3>
+                <p>Available units at each source</p>
+              </div>
+              <span class="count-badge" id="supply-count">03</span>
+            </div>
+            <div class="table-scroll" id="supply-inputs"></div>
+          </section>
+          <section class="data-card" aria-labelledby="demand-title">
+            <div class="card-heading">
+              <span class="card-icon demand-icon" aria-hidden="true">↓</span>
+              <div>
+                <h3 id="demand-title">Warehouse demand</h3>
+                <p>Required units at each destination</p>
+              </div>
+              <span class="count-badge" id="demand-count">04</span>
+            </div>
+            <div class="table-scroll" id="demand-inputs"></div>
+          </section>
+        </div>
+
+        <section class="data-card cost-card" aria-labelledby="cost-title">
+          <div class="card-heading">
+            <span class="card-icon cost-icon" aria-hidden="true">↗</span>
+            <div>
+              <h3 id="cost-title">Transportation costs</h3>
+              <p>Unit cost for each factory-to-warehouse route</p>
+            </div>
+            <span class="count-badge" id="matrix-size">3 × 4</span>
+          </div>
+          <div class="table-scroll matrix-scroll" id="cost-inputs"></div>
+        </section>
+
+        <div class="action-row">
+          <p>
+            <span class="action-index">02</span
+            ><span
+              ><strong>Ready to calculate?</strong><br /><small
+                >Enter all quantities and costs. Unequal totals will be balanced
+                with a zero-cost dummy destination or source.</small
+              ></span
+            >
+          </p>
+          <button
+            class="button button-calculate"
+            id="calculate-button"
+            type="button"
+          >
+            <span class="button-label">Calculate solution</span
+            ><span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <p
+          class="calculation-status"
+          id="calculation-status"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+        <section
+          class="results-preview"
+          id="results"
+          aria-labelledby="results-title"
+          hidden
+        >
+          <div class="section-heading result-heading">
+            <div>
+              <p class="section-kicker">03 <span>RESULTS</span></p>
+              <h2 id="results-title">Solution overview</h2>
+            </div>
+            <span class="pending-pill" id="problem-status"></span>
+          </div>
+          <div class="result-grid">
+            <article class="result-card">
+              <span>ORIGINAL SUPPLY</span><strong id="original-supply">—</strong
+              ><small>Units available</small>
+            </article>
+            <article class="result-card">
+              <span>ORIGINAL DEMAND</span><strong id="original-demand">—</strong
+              ><small>Units requested</small>
+            </article>
+            <article class="result-card result-cost">
+              <span>TOTAL TRANSPORTATION COST</span
+              ><strong id="total-cost">—</strong
+              ><small>Based on the allocation and route costs</small>
+            </article>
+          </div>
+          <div class="adjustment-banner" id="adjustment-banner" hidden></div>
+          <div class="adjusted-totals" id="adjusted-totals"></div>
+
+          <section class="result-section" aria-labelledby="allocation-title">
+            <div class="result-section-heading">
+              <div>
+                <h3 id="allocation-title">Allocation table</h3>
+                <p>
+                  Units assigned to each route by the North-West Corner Method
+                </p>
+              </div>
+            </div>
+            <div
+              class="table-scroll result-table-scroll"
+              id="allocation-table"
+            ></div>
+          </section>
+
+          <section class="result-section" aria-labelledby="details-title">
+            <div class="result-section-heading">
+              <div>
+                <h3 id="details-title">Transportation details</h3>
+                <p>
+                  Every route with a positive allocation, including zero-cost
+                  dummy routes
+                </p>
+              </div>
+            </div>
+            <div
+              class="table-scroll result-table-scroll"
+              id="details-table"
+            ></div>
+          </section>
+
+          <section class="result-section" aria-labelledby="steps-title">
+            <div class="result-section-heading">
+              <div>
+                <p class="section-kicker">04 <span>ALGORITHM TRACE</span></p>
+                <h3 id="steps-title">North-West Corner calculation steps</h3>
+                <p>Step-by-step state returned by the C++ calculation engine</p>
+              </div>
+              <span class="steps-tag">C++ GENERATED</span>
+            </div>
+            <div
+              class="table-scroll result-table-scroll"
+              id="steps-table"
+            ></div>
+          </section>
+        </section>
+      </section>
+      <footer>
+        <span>Transportation Problem Solver</span
+        ><span
+          >North-West Corner Cell Method
+      </footer>
+    </main>
+  </body>
+</html>
